@@ -1,0 +1,432 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Dashboard</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">₹</div>
+            <h2>FinTrack</h2>
+        </div>
+
+        <p class="menu-label">MAIN MENU</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="nav-link active"><span>⌂</span> Dashboard</a>
+            <a href="{{ url_for('add_income') }}" class="nav-link"><span>＋</span> Add Income</a>
+            <a href="{{ url_for('add_expense') }}" class="nav-link"><span>−</span> Add Expense</a>
+            <a href="{{ url_for('manage_budget') }}" class="nav-link"><span>▣</span> Manage Budget</a>
+            <a href="{{ url_for('reports') }}" class="nav-link"><span>▤</span> Reports</a>
+            <a href="{{ url_for('support_chat') }}" class="nav-link"><span>💬</span> Live Chat</a>
+        </nav>
+        <div class="sidebar-bottom">
+           
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                ↪ Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="topbar">
+
+            <div>
+                <p class="eyebrow">PERSONAL FINANCE</p>
+                <h1>Dashboard Overview</h1>
+                <p class="welcome-text">
+                    Welcome back, {{ user.username }}! Here's your financial summary.
+                </p>
+            </div>
+
+           
+<a href="{{ url_for('profile') }}" class="user-profile">
+    <div class="user-avatar">
+        {% if user.profile_photo %}
+            <img src="{{ url_for('static', filename=user.profile_photo) }}"
+                 alt="Profile Photo">
+        {% else %}
+            {{ user.username[0]|upper }}
+        {% endif %}
+    </div>
+
+    <div class="user-info">
+        <strong>{{ user.username }}</strong>
+        <span>My Profile →</span>
+    </div>
+</a>
+
+
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="summary-grid">
+
+            <div class="summary-card income-card">
+                <div class="card-top">
+                    <span>Total Income</span>
+                    <div class="card-icon">↗</div>
+                </div>
+
+                <h2>₹{{ "%.2f"|format(income) }}</h2>
+                <p>Your total earnings</p>
+            </div>
+
+            <div class="summary-card expense-card">
+                <div class="card-top">
+                    <span>Total Expenses</span>
+                    <div class="card-icon">↘</div>
+                </div>
+
+                <h2>₹{{ "%.2f"|format(expenses) }}</h2>
+                <p>Your total spending</p>
+            </div>
+
+            <div class="summary-card savings-card">
+                <div class="card-top">
+                    <span>Total Savings</span>
+                    <div class="card-icon">₹</div>
+                </div>
+
+                <h2>₹{{ "%.2f"|format(savings) }}</h2>
+                <p>Your remaining balance</p>
+            </div>
+
+        </section>
+
+<!-- Monthly Income vs Expense Chart -->
+<section class="section chart-section">
+
+    <div class="section-heading">
+        <div>
+            <h2>Monthly Financial Overview</h2>
+            <p>Compare your income and expenses for the last 6 months</p>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-header">
+            <div>
+                <h3>Income vs Expenses</h3>
+                <p>Monthly financial performance</p>
+            </div>
+            <span class="chart-badge">Last 6 Months</span>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="monthlyFinanceChart"></canvas>
+        </div>
+    </div>
+
+</section>
+
+        <!-- Quick Actions -->
+        <section class="section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Quick Actions</h2>
+                    <p>Manage your finances easily</p>
+                </div>
+            </div>
+
+            <div class="management-grid">
+
+                <a href="{{ url_for('add_income') }}" class="management-card">
+                    <div class="action-icon income-icon">＋</div>
+                    <h3>Add Income</h3>
+                    <p>Record your earnings</p>
+                    <span class="card-arrow">→</span>
+                </a>
+
+                <a href="{{ url_for('add_expense') }}" class="management-card">
+                    <div class="action-icon expense-icon">−</div>
+                    <h3>Add Expense</h3>
+                    <p>Track your spending</p>
+                    <span class="card-arrow">→</span>
+                </a>
+
+                <a href="{{ url_for('manage_budget') }}" class="management-card">
+                    <div class="action-icon budget-icon">₹</div>
+                    <h3>Manage Budget</h3>
+                    <p>Set monthly limits</p>
+                    <span class="card-arrow">→</span>
+                </a>
+
+                <a href="{{ url_for('reports') }}" class="management-card">
+                    <div class="action-icon report-icon">▤</div>
+                    <h3>View Reports</h3>
+                    <p>Analyze your finances</p>
+                    <span class="card-arrow">→</span>
+                </a>
+
+            </div>
+
+        </section>
+
+        <!-- Budget Tracking -->
+        <section class="section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Budget Tracking</h2>
+                    <p>Monitor your monthly spending limits</p>
+                </div>
+
+                <a href="{{ url_for('manage_budget') }}" class="view-link">
+                    Manage Budgets →
+                </a>
+            </div>
+
+            <div class="budget-grid">
+
+                {% for b in budgets %}
+
+                    {% set spent = namespace(amount=0) %}
+
+                    {% for t in transactions %}
+                        {% if t.transaction_type == "Expense"
+                            and t.category == b.category
+                            and t.transaction_date.month == b.month
+                            and t.transaction_date.year == b.year %}
+
+                            {% set spent.amount = spent.amount + t.amount %}
+
+                        {% endif %}
+                    {% endfor %}
+
+                    {% set remaining = b.monthly_limit - spent.amount %}
+
+                    {% if b.monthly_limit > 0 %}
+                        {% set percentage = (spent.amount / b.monthly_limit * 100)|round(1) %}
+                    {% else %}
+                        {% set percentage = 0 %}
+                    {% endif %}
+
+                    <div class="budget-card">
+
+                        <div class="budget-heading">
+                            <h3>{{ b.category }}</h3>
+                            <span class="budget-date">{{ b.month }}/{{ b.year }}</span>
+                        </div>
+
+                        <div class="budget-details">
+                            <div>
+                                <span>Budget</span>
+                                <strong>₹{{ "%.2f"|format(b.monthly_limit) }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Spent</span>
+                                <strong>₹{{ "%.2f"|format(spent.amount) }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Remaining</span>
+                                <strong class="{% if remaining < 0 %}negative{% else %}positive{% endif %}">
+                                    ₹{{ "%.2f"|format(remaining) }}
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="progress-container">
+                            <div class="progress-bar {% if percentage >= 100 %}danger{% endif %}"
+                                 style="width: {{ [percentage, 100]|min }}%;">
+                            </div>
+                        </div>
+
+                        <p class="percentage">{{ percentage }}% Budget Used</p>
+
+                        {% if spent.amount > b.monthly_limit %}
+                            <p class="budget-warning">⚠ Budget Limit Exceeded!</p>
+                        {% elif spent.amount == b.monthly_limit %}
+                            <p class="budget-full">Budget Fully Used</p>
+                        {% else %}
+                            <p class="budget-safe">✓ You are within your budget</p>
+                        {% endif %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="empty-state">
+                        <span>₹</span>
+                        <h3>No Budgets Found</h3>
+                        <p>Create your first monthly budget to track spending.</p>
+                        <a href="{{ url_for('manage_budget') }}">Create Budget →</a>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        <!-- Recent Transactions -->
+        <section class="section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Transactions</h2>
+                    <p>Your income and expense records</p>
+                </div>
+
+                <a href="{{ url_for('reports') }}" class="view-link">
+                    View Reports →
+                </a>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for t in transactions %}
+
+                        <tr>
+                            <td>{{ t.transaction_date }}</td>
+
+                            <td>
+                                <span class="type-badge {% if t.transaction_type == 'Income' %}type-income{% else %}type-expense{% endif %}">
+                                    {{ t.transaction_type }}
+                                </span>
+                            </td>
+
+                            <td>{{ t.category }}</td>
+
+                            <td class="amount-cell">
+                                ₹{{ "%.2f"|format(t.amount) }}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4" class="no-data">
+                                No transactions available yet.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="dashboard-footer">
+            <p>© 2026 FinTrack | Personal Finance Management System</p>
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const chartLabels = {{ chart_labels | tojson }};
+    const incomeData = {{ monthly_income | tojson }};
+    const expenseData = {{ monthly_expenses | tojson }};
+
+    const chartCanvas = document.getElementById("monthlyFinanceChart");
+
+    new Chart(chartCanvas, {
+        type: "bar",
+
+        data: {
+            labels: chartLabels,
+
+            datasets: [
+                {
+                    label: "Income",
+                    data: incomeData,
+                    backgroundColor: "rgba(52, 211, 153, 0.8)",
+                    borderColor: "#34d399",
+                    borderWidth: 1,
+                    borderRadius: 7
+                },
+                {
+                    label: "Expenses",
+                    data: expenseData,
+                    backgroundColor: "rgba(236, 72, 153, 0.8)",
+                    borderColor: "#ec4899",
+                    borderWidth: 1,
+                    borderRadius: 7
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: "top",
+                    labels: {
+                        color: "#cbd5e1",
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                }
+            },
+
+            scales: {
+                x: {
+                    ticks: {
+                        color: "#a1a8bd"
+                    },
+                    grid: {
+                        display: false
+                    }
+                },
+
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: "#a1a8bd",
+                        callback: function(value) {
+                            return "₹" + value;
+                        }
+                    },
+                    grid: {
+                        color: "rgba(255,255,255,0.07)"
+                    }
+                }
+            }
+        }
+    });
+</script>
+</body>
+</html>
+
+</body>
+</html>

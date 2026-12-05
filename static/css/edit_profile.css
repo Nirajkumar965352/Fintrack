@@ -1,0 +1,267 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top left, rgba(214, 173, 85, 0.13), transparent 35%),
+        linear-gradient(135deg, #101010, #1b1b1b);
+    color: #222;
+    padding: 45px 20px;
+}
+
+.main-content {
+    width: 100%;
+    max-width: 650px;
+    margin: 0 auto;
+}
+
+.main-content h1 {
+    font-family: 'Outfit', sans-serif;
+    color: #f3d58b;
+    font-size: 34px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 28px;
+    letter-spacing: 0.5px;
+}
+
+.edit-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 38px 42px;
+    border: 1px solid rgba(214, 173, 85, 0.35);
+    border-top: 5px solid #d6ad55;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.35);
+    animation: cardAppear 0.5s ease;
+}
+
+@keyframes cardAppear {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.message {
+    padding: 13px 15px;
+    margin-bottom: 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.message-success {
+    color: #176b3a;
+    background: #e8f7ed;
+    border: 1px solid #b8e5c7;
+}
+
+.message-danger,
+.message-error {
+    color: #a32626;
+    background: #fff0f0;
+    border: 1px solid #f0c1c1;
+}
+
+.message-warning {
+    color: #805b12;
+    background: #fff7df;
+    border: 1px solid #f0dfa8;
+}
+
+.message-info {
+    color: #205b91;
+    background: #eaf4ff;
+    border: 1px solid #c5def5;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+form > label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #292929;
+    margin: 17px 0 9px;
+}
+
+.current-photo {
+    width: 125px;
+    height: 125px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid #d6ad55;
+    padding: 4px;
+    background: #fff;
+    margin: 5px 0 12px;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+}
+
+form > p {
+    color: #888;
+    font-size: 13px;
+    margin: 5px 0 10px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="file"] {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #dedede;
+    border-radius: 10px;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: #292929;
+    background: #fafafa;
+    transition: 0.25s ease;
+}
+
+input[type="text"]:focus {
+    border-color: #c49a3a;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(214, 173, 85, 0.15);
+}
+
+input[readonly],
+input[disabled] {
+    background: #eeeeee;
+    color: #777;
+    cursor: not-allowed;
+    border-color: #e2e2e2;
+}
+
+input[type="file"] {
+    cursor: pointer;
+    padding: 11px;
+    background: #fffdf8;
+    border: 1px dashed #c49a3a;
+}
+
+input[type="file"]::file-selector-button {
+    background: #28231a;
+    color: #f3d58b;
+    border: none;
+    border-radius: 7px;
+    padding: 9px 13px;
+    margin-right: 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: #a77b25;
+    color: #fff;
+}
+
+/* Remove photo checkbox */
+form label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #a33a3a;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 10px 0 12px;
+    cursor: pointer;
+}
+
+input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #b58a32;
+    cursor: pointer;
+}
+
+button[type="submit"] {
+    width: 100%;
+    padding: 14px;
+    margin-top: 27px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #d6ad55, #a77b25);
+    color: #17130b;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(167, 123, 37, 0.25);
+    transition: 0.3s ease;
+}
+
+button[type="submit"]:hover {
+    background: linear-gradient(135deg, #edca78, #c09236);
+    transform: translateY(-2px);
+    box-shadow: 0 9px 22px rgba(167, 123, 37, 0.35);
+}
+
+.back-link {
+    display: block;
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    margin-top: 13px;
+    padding: 13px;
+    border: 1px solid #c49a3a;
+    border-radius: 10px;
+    color: #8b6824;
+    font-size: 14px;
+    font-weight: 700;
+    transition: 0.3s ease;
+}
+
+.back-link:hover {
+    background: #28231a;
+    color: #f3d58b;
+    border-color: #28231a;
+    transform: translateY(-2px);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    body {
+        padding: 25px 14px;
+    }
+
+    .main-content h1 {
+        font-size: 28px;
+        margin-bottom: 22px;
+    }
+
+    .edit-card {
+        padding: 25px 20px;
+        border-radius: 15px;
+    }
+
+    .current-photo {
+        width: 105px;
+        height: 105px;
+    }
+}
+
+@media (max-width: 380px) {
+    .edit-card {
+        padding: 22px 15px;
+    }
+
+    .main-content h1 {
+        font-size: 25px;
+    }
+}

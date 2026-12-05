@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | My Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+</head>
+<body>
+
+<div class="main-content">
+    <h1>My Profile</h1>
+
+    <div class="summary-card profile-card">
+
+        <div class="profile-photo">
+            {% if user.profile_photo %}
+                <img src="{{ url_for('static', filename=user.profile_photo) }}"
+                     alt="Profile Photo">
+            {% else %}
+                {{ user.username[0]|upper }}
+            {% endif %}
+        </div>
+
+        <h2>{{ user.username }}</h2>
+        <p>FinTrack Account</p>
+
+        <div class="profile-details">
+            <p><strong>Username:</strong> {{ user.username }}</p>
+            <p><strong>Email:</strong> {{ user.email }}</p>
+            <p><strong>Mobile:</strong> {{ user.phone or "Not added" }}</p>
+        </div>
+
+        <div class="profile-actions">
+            <a href="{{ url_for('edit_profile') }}" class="profile-btn">
+                ✏️ Edit Profile
+            </a>
+
+            <a href="{{ url_for('dashboard') }}" class="profile-btn back-btn">
+                ← Back to Dashboard
+            </a>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Advanced Analytics</title>
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- External CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin_analytics.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Advanced Analytics</h1>
+
+        <a href="{{ url_for('admin_dashboard') }}" class="back-btn">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- MONTH AND YEAR FILTER -->
+    <div class="chart-card">
+        <h2>Category-wise Expense Filter</h2>
+
+        <form method="GET"
+              action="{{ url_for('admin_analytics') }}"
+              class="filter-form">
+
+            <div class="filter-group">
+                <label for="month">Select Month</label>
+
+                <select name="month" id="month">
+                    {% for number in range(1, 13) %}
+                    <option value="{{ number }}"
+                        {% if number == selected_month %}selected{% endif %}>
+                        {{ [
+                            'January', 'February', 'March',
+                            'April', 'May', 'June',
+                            'July', 'August', 'September',
+                            'October', 'November', 'December'
+                        ][number - 1] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="year">Select Year</label>
+
+                <select name="year" id="year">
+                    {% for year in available_years %}
+                    <option value="{{ year }}"
+                        {% if year == selected_year %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="filter-btn">
+                Apply Filter
+            </button>
+
+        </form>
+    </div>
+
+    <!-- BAR CHART -->
+    <div class="chart-card">
+        <h2>Monthly Income vs Expenses</h2>
+
+        <div class="chart-container">
+            <canvas id="incomeExpenseChart"></canvas>
+        </div>
+    </div>
+
+    <!-- PIE CHART -->
+    <div class="chart-card">
+        <h2>Income vs Expenses Distribution (Last 12 Months)</h2>
+
+        <div class="pie-container">
+            <canvas id="incomeExpensePieChart"></canvas>
+        </div>
+    </div>
+
+    <!-- CATEGORY DOUGHNUT CHART -->
+    <div class="chart-card">
+        <h2>
+            Category-wise Expenses -
+            {{ selected_month }}/{{ selected_year }}
+        </h2>
+
+        <div class="pie-container">
+            <canvas id="categoryExpenseChart"></canvas>
+        </div>
+
+        {% if not category_labels %}
+        <p class="no-data">
+            No expense data available for this month.
+        </p>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- External JavaScript -->
+ <script>
+    window.analyticsData = {
+        labels: {{ chart_labels | tojson }},
+        income: {{ monthly_income | tojson }},
+        expenses: {{ monthly_expenses | tojson }},
+        categoryLabels: {{ category_labels | tojson }},
+        categoryExpenses: {{ category_expenses | tojson }}
+    };
+</script>
+
+<!-- <script src="{{ url_for('static', filename='js/admin_analytics.js') }}"></script> -->
+<script src="{{ url_for('static', filename='js/admin_analytics.js') }}"></script>
+
+</body>
+</html>

@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack - Live Support</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/support_chat.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"></script>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="chat-box">
+
+        <div class="header">
+            <h2>FinTrack Live Support</h2>
+            <p>Chat with our Admin Support Team</p>
+        </div>
+
+     
+{% if chat.deleted_by_user %}
+
+    <div style="padding: 15px; text-align: center; background: #fff7ed;">
+        <p>Your chat is currently hidden.</p>
+
+        <form method="POST" action="{{ url_for('reopen_support_chat') }}">
+            <button type="submit">Reopen Chat</button>
+        </form>
+    </div>
+
+{% else %}
+
+    <form method="POST"
+          action="{{ url_for('hide_support_chat') }}"
+          onsubmit="return confirm('Are you sure you want to hide this chat?');"
+          style="text-align: right; padding: 10px;">
+
+        <button type="submit" style="background: #dc2626;">
+            Hide Chat
+        </button>
+    </form>
+            {% endif %}
+            {% if not chat.deleted_by_user %}
+        <div id="messages">
+            {% for msg in chat.messages %}
+                <div class="message {{ 'mine' if msg.sender_id == current_user.id else 'other' }}">
+                    <div class="sender">
+                        {{ 'You' if msg.sender_id == current_user.id else msg.sender.username }}
+                    </div>
+
+                    <div>{{ msg.message }}</div>
+
+                    <div class="time">
+                        {{ msg.created_at.strftime('%d-%m-%Y %I:%M %p') }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <form class="send-area" id="messageForm">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Type your message..."
+                maxlength="2000"
+                autocomplete="off"
+                required
+            >
+            <button type="submit">Send</button>
+        </form>
+        <a href="/dashboard" class="back-link">
+            ← Back to Dashboard
+        </a>
+            {% endif %}
+    </div>
+</div>
+
+<script>
+    const chatId = {{ chat.id | tojson }};
+    const currentUserId = {{ current_user.id | tojson }};
+
+    const messagesBox = document.getElementById("messages");
+    const messageInput = document.getElementById("messageInput");
+    const messageForm = document.getElementById("messageForm");
+
+    function scrollToBottom() {
+        if (messagesBox) {
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        }
+    }
+
+    function addMessage(data) {
+        if (!messagesBox) return;
+
+        const messageDiv = document.createElement("div");
+
+        messageDiv.className =
+            "message " +
+            (Number(data.sender_id) === Number(currentUserId)
+                ? "mine"
+                : "other");
+
+        const sender = document.createElement("div");
+        sender.className = "sender";
+        sender.textContent =
+            Number(data.sender_id) === Number(currentUserId)
+                ? "You"
+                : data.sender_name;
+
+        const messageText = document.createElement("div");
+        messageText.textContent = data.message;
+
+        const time = document.createElement("div");
+        time.className = "time";
+        time.textContent = data.created_at;
+
+        messageDiv.appendChild(sender);
+        messageDiv.appendChild(messageText);
+        messageDiv.appendChild(time);
+
+        messagesBox.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    // Hidden chat page: do not initialize messaging.
+    if (messagesBox && messageForm && messageInput) {
+
+        if (typeof io === "undefined") {
+            alert("Live Chat connection library could not load. Please check your internet connection.");
+        } else {
+
+            const socket = io();
+
+            socket.on("connect", function() {
+                socket.emit("join_chat", {
+                    chat_id: chatId
+                });
+            });
+
+            socket.on("connect_error", function(error) {
+                console.error("Socket connection error:", error);
+            });
+
+            socket.on("new_message", function(data) {
+                if (Number(data.chat_id) === Number(chatId)) {
+                    addMessage(data);
+                }
+            });
+
+            messageForm.addEventListener("submit", function(e) {
+                e.preventDefault();
+
+                const message = messageInput.value.trim();
+
+                if (!message) return;
+
+                if (!socket.connected) {
+                    alert("Chat server is not connected. Please try again.");
+                    return;
+                }
+
+                socket.emit("send_message", {
+                    chat_id: chatId,
+                    message: message
+                });
+
+                messageInput.value = "";
+                messageInput.focus();
+            });
+
+            scrollToBottom();
+        }
+    }
+</script>
+
+</body>
+</html>

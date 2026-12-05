@@ -1,0 +1,507 @@
+:root {
+    --primary: #7041D8;
+    --primary-dark: #5429B5;
+    --primary-light: #F0EAFE;
+    --background: #F7F6FC;
+    --white: #FFFFFF;
+    --text: #29243D;
+    --muted: #858197;
+    --border: #ECEAF3;
+    --green: #16A36A;
+    --red: #E65372;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 90% 5%, #EDE5FF 0, transparent 27%),
+        var(--background);
+    color: var(--text);
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+.sidebar {
+    width: 255px;
+    height: 100vh;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+
+    padding: 30px 19px;
+
+    background: linear-gradient(
+        180deg,
+        #7041D8 0%,
+        #6033C1 55%,
+        #5429B5 100%
+    );
+
+    color: var(--white);
+    box-shadow: 8px 0 30px rgba(75, 42, 150, 0.10);
+}
+
+.sidebar h2 {
+    color: var(--white);
+    text-align: center;
+
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+
+    margin-bottom: 42px;
+    padding-bottom: 22px;
+
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+}
+
+/* SIDEBAR LINKS */
+
+.sidebar a {
+    display: flex;
+    align-items: center;
+
+    padding: 14px 15px;
+    margin-bottom: 9px;
+
+    color: rgba(255,255,255,0.85);
+    text-decoration: none;
+
+    border-radius: 11px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    transition: all 0.3s ease;
+}
+
+.sidebar a:hover {
+    background: rgba(255,255,255,0.15);
+    color: var(--white);
+    transform: translateX(4px);
+}
+
+.sidebar a.active {
+    background: var(--white);
+    color: var(--primary-dark);
+    font-weight: 800;
+
+    box-shadow: 0 6px 18px rgba(35,15,80,0.12);
+}
+
+/* =========================================
+   MAIN CONTENT
+========================================= */
+
+.main {
+    min-height: 100vh;
+    margin-left: 255px;
+    padding: 35px 40px;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+}
+
+.header h1 {
+    position: relative;
+
+    padding-left: 17px;
+
+    color: var(--text);
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+}
+
+.header h1::before {
+    content: "";
+    position: absolute;
+
+    left: 0;
+    top: 3px;
+
+    width: 5px;
+    height: 32px;
+
+    border-radius: 10px;
+    background: linear-gradient(180deg, #9873EB, #5429B5);
+}
+
+/* =========================================
+   COMMON BUTTON
+========================================= */
+
+.btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 12px 19px;
+
+    border: none;
+    border-radius: 10px;
+
+    color: var(--white);
+    text-decoration: none;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: all 0.3s ease;
+}
+
+/* BACK BUTTON */
+
+.back-btn {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+
+    border: 1px solid #E2D7FA;
+}
+
+.back-btn:hover {
+    background: var(--primary);
+    color: var(--white);
+    transform: translateY(-2px);
+    box-shadow: 0 7px 17px rgba(112,65,216,0.18);
+}
+
+/* =========================================
+   FLASH MESSAGES
+========================================= */
+
+.messages {
+    max-width: 750px;
+    margin-bottom: 20px;
+}
+
+.message {
+    padding: 13px 16px;
+    margin-bottom: 10px;
+
+    border-radius: 10px;
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.success {
+    background: #E7F8EF;
+    color: #138653;
+    border: 1px solid #C5EED7;
+}
+
+.danger,
+.error {
+    background: #FDEBF0;
+    color: #C33750;
+    border: 1px solid #F8CAD5;
+}
+
+.warning {
+    background: #FFF3DD;
+    color: #A66B13;
+    border: 1px solid #F7E0B4;
+}
+
+.info {
+    background: #EAF2FF;
+    color: #2765B5;
+    border: 1px solid #D0E2FF;
+}
+
+/* =========================================
+   FORM CARD
+========================================= */
+
+.form-card {
+    width: 100%;
+    max-width: 750px;
+
+    padding: 34px;
+
+    position: relative;
+    overflow: hidden;
+
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 19px;
+
+    box-shadow: 0 12px 35px rgba(60,40,110,0.07);
+}
+
+.form-card::before {
+    content: "";
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 5px;
+
+    background: linear-gradient(
+        90deg,
+        #7041D8,
+        #A78BFA,
+        #7041D8
+    );
+}
+
+.form-card h2 {
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 9px;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.7;
+    margin-bottom: 29px;
+}
+
+/* =========================================
+   FORM GROUP
+========================================= */
+
+.form-group {
+    margin-bottom: 22px;
+}
+
+label {
+    display: block;
+    margin-bottom: 9px;
+
+    color: #403A55;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* INPUT FIELDS */
+
+input {
+    width: 100%;
+    min-height: 48px;
+
+    padding: 12px 15px;
+
+    color: var(--text);
+    background: #FCFBFF;
+
+    border: 1px solid #E5E0F0;
+    border-radius: 10px;
+
+    font-size: 12px;
+    outline: none;
+
+    transition: all 0.3s ease;
+}
+
+input::placeholder {
+    color: #AAA5B8;
+}
+
+input:focus {
+    background: var(--white);
+    border-color: var(--primary);
+
+    box-shadow: 0 0 0 4px rgba(112,65,216,0.10);
+}
+
+/* DISABLED USER ID */
+
+input:disabled {
+    background: #F1EFF6;
+    color: #89849A;
+    border-color: #E8E5EF;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* =========================================
+   SAVE BUTTON
+========================================= */
+
+.save-btn {
+    width: 100%;
+    min-height: 49px;
+
+    margin-top: 8px;
+    padding: 14px;
+
+    background: linear-gradient(135deg, #8055E8, #6033C1);
+    color: var(--white);
+
+    border-radius: 10px;
+
+    font-size: 12px;
+    font-weight: 800;
+
+    box-shadow: 0 7px 18px rgba(112,65,216,0.20);
+}
+
+.save-btn:hover {
+    background: linear-gradient(135deg, #7041D8, #5429B5);
+    transform: translateY(-3px);
+
+    box-shadow: 0 11px 23px rgba(112,65,216,0.27);
+}
+
+.save-btn:active {
+    transform: scale(0.99);
+}
+
+/* =========================================
+   NOTE BOX
+========================================= */
+
+.note {
+    margin-top: 22px;
+    padding: 15px 17px;
+
+    background: var(--primary-light);
+    color: #5937A6;
+
+    border: 1px solid #E1D5FA;
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* =========================================
+   RESPONSIVE - TABLET
+========================================= */
+
+@media (max-width: 800px) {
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+
+        position: relative;
+
+        padding: 18px 20px;
+    }
+
+    .sidebar h2 {
+        margin-bottom: 15px;
+        padding-bottom: 14px;
+    }
+
+    .sidebar a {
+        display: inline-flex;
+        margin: 4px;
+        padding: 11px 13px;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 27px 22px;
+    }
+
+    .form-card {
+        max-width: 100%;
+    }
+
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media (max-width: 520px) {
+
+    .sidebar {
+        padding: 16px 12px;
+    }
+
+    .sidebar h2 {
+        font-size: 19px;
+    }
+
+    .sidebar a {
+        font-size: 10px;
+        padding: 10px;
+    }
+
+    .main {
+        padding: 22px 13px;
+    }
+
+    .header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .header h1 {
+        font-size: 24px;
+    }
+
+    .back-btn {
+        width: 100%;
+    }
+
+    .form-card {
+        padding: 26px 18px;
+        border-radius: 15px;
+    }
+
+    .form-card h2 {
+        font-size: 17px;
+    }
+
+    input {
+        min-height: 46px;
+        font-size: 12px;
+    }
+
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+a:focus-visible,
+button:focus-visible {
+    outline: 3px solid #B99BFF;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+    }
+
+}

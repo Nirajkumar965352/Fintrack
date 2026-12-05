@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manage Budget | FinTrack</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/budget_form.css') }}">
+</head>
+
+<body>
+
+<div class="page-container">
+
+    <div class="form-card">
+
+        <div class="form-header">
+
+            <div class="logo-icon">₹</div>
+
+            <h1>Manage Budget</h1>
+
+            <p>Plan your monthly spending and control your expenses.</p>
+
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" id="budgetForm">
+
+            <div class="form-group">
+                <label>Budget Category</label>
+
+                <select name="category" required>
+                    <option value="">Select Category</option>
+                    <option value="Food">Food</option>
+                    <option value="Travel">Travel</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Education">Education</option>
+                    <option value="Health">Health</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Monthly Budget Amount (₹)</label>
+
+                <input
+                    type="number"
+                    name="monthly_limit"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Enter your budget amount"
+                    required
+                >
+            </div>
+
+            <div class="form-row">
+
+                <div class="form-group">
+                    <label>Select Month</label>
+
+                    <select name="month" id="month" required>
+                        <option value="">Select Month</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Select Year</label>
+
+                    <input
+                        type="number"
+                        name="year"
+                        id="year"
+                        min="2020"
+                        max="2100"
+                        placeholder="2026"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <p id="budget_error" class="budget-error"></p>
+
+            <button type="submit" class="submit-btn">
+                Save Monthly Budget →
+            </button>
+
+        </form>
+
+        <a href="/dashboard" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+
+</div>
+
+<script>
+    const monthInput = document.getElementById("month");
+    const yearInput = document.getElementById("year");
+    const error = document.getElementById("budget_error");
+
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1;
+    const currentYear = now.getFullYear();
+
+    function validateBudgetDate() {
+
+        const month = Number(monthInput.value);
+        const year = Number(yearInput.value);
+
+        if (month && year && (
+            year > currentYear ||
+            (year === currentYear && month > currentMonth)
+        )) {
+
+            error.textContent =
+                "⚠ Future month budgets are not allowed.";
+
+            return false;
+        }
+
+        error.textContent = "";
+        return true;
+    }
+
+    monthInput.addEventListener("change", validateBudgetDate);
+    yearInput.addEventListener("input", validateBudgetDate);
+
+    document.getElementById("budgetForm").addEventListener("submit", function(e) {
+
+        if (!validateBudgetDate()) {
+            e.preventDefault();
+        }
+
+    });
+</script>
+
+</body>
+</html>

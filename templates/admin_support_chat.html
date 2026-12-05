@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack - Admin Live Chat</title>
+    <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"></script>
+    <link rel="stylesheet"href="{{ url_for('static', filename='css/admin_support_chat.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <a class="back" href="{{ url_for('admin_support_chats') }}">
+        ← Back to All Chats
+    </a>
+
+    <div class="chat-box">
+
+        <div class="header">
+            <h2>Chat with {{ chat.user.username }}</h2>
+            <p>{{ chat.user.email }}</p>
+        </div>
+
+        {% if chat.deleted_by_user %}
+            <div class="notice">
+                This user has hidden the chat. Previous messages are preserved for Admin.
+            </div>
+        {% endif %}
+
+        <div id="messages">
+
+            {% for msg in chat.messages %}
+
+                <div class="message {{ 'mine' if msg.sender_id == current_user.id else 'other' }}">
+
+                    <div class="sender">
+                        {{ 'Admin' if msg.sender_id == current_user.id else chat.user.username }}
+                    </div>
+
+                    <div>{{ msg.message }}</div>
+
+                    <div class="time">
+                        {{ msg.created_at.strftime('%d-%m-%Y %I:%M %p') }}
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <form class="send-area" id="messageForm">
+
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Reply to user..."
+                maxlength="2000"
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit">Send</button>
+        </form>
+        <a href="/dashboard" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+</div>
+
+<script>
+    const chatId = {{ chat.id | tojson }};
+    const currentUserId = {{ current_user.id | tojson }};
+
+    const messagesBox = document.getElementById("messages");
+    const messageInput = document.getElementById("messageInput");
+
+    const socket = io();
+
+    function scrollToBottom() {
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    function addMessage(data) {
+
+        const messageDiv = document.createElement("div");
+
+        messageDiv.className =
+            "message " +
+            (Number(data.sender_id) === Number(currentUserId)
+                ? "mine"
+                : "other");
+
+        const sender = document.createElement("div");
+        sender.className = "sender";
+
+        sender.textContent =
+            Number(data.sender_id) === Number(currentUserId)
+                ? "Admin"
+                : data.sender_name;
+
+        const messageText = document.createElement("div");
+        messageText.textContent = data.message;
+
+        const time = document.createElement("div");
+        time.className = "time";
+        time.textContent = data.created_at;
+
+        messageDiv.appendChild(sender);
+        messageDiv.appendChild(messageText);
+        messageDiv.appendChild(time);
+
+        messagesBox.appendChild(messageDiv);
+
+        scrollToBottom();
+    }
+
+    socket.on("connect", function() {
+
+        socket.emit("join_chat", {
+            chat_id: chatId
+        });
+
+    });
+
+    socket.on("new_message", function(data) {
+
+        if (Number(data.chat_id) === Number(chatId)) {
+            addMessage(data);
+        }
+
+    });
+
+    document.getElementById("messageForm").addEventListener("submit", function(e) {
+
+        e.preventDefault();
+
+        const message = messageInput.value.trim();
+
+        if (!message) return;
+
+        socket.emit("send_message", {
+            chat_id: chatId,
+            message: message
+        });
+
+        messageInput.value = "";
+        messageInput.focus();
+
+    });
+
+    scrollToBottom();
+</script>
+
+</body>
+</html>

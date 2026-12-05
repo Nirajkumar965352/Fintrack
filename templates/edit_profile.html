@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Edit Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/edit_profile.css') }}">
+</head>
+<body>
+
+<div class="main-content">
+    <h1>Edit Profile</h1>
+
+    <div class="summary-card edit-card">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="message message-{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" enctype="multipart/form-data">
+
+            <label>Profile Photo</label>
+
+            {% if user.profile_photo %}
+                <img class="current-photo"
+                     src="{{ url_for('static', filename=user.profile_photo) }}"
+                     alt="Current Profile Photo">
+            {% else %}
+                <p>No profile photo uploaded.</p>
+            {% endif %}
+
+            <input type="file" name="profile_photo"
+                   accept=".png,.jpg,.jpeg,.webp,image/*">
+
+            {% if user.profile_photo %}
+                <label>
+                    <input type="checkbox" name="remove_photo" value="yes"
+                           style="width:auto;">
+                    Remove current profile photo
+                </label>
+            {% endif %}
+
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username"
+                   value="{{ user.username }}" required>
+
+            <label for="email">Email Address</label>
+            <input type="email" id="email" value="{{ user.email }}"
+                   readonly disabled>
+
+            <label for="phone">Mobile Number</label>
+            <input type="text" id="phone" value="{{ user.phone or 'Not added' }}"
+                   readonly disabled>
+
+            <button type="submit">Save Changes</button>
+
+            <a href="{{ url_for('profile') }}" class="back-link">
+                Cancel
+            </a>
+
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

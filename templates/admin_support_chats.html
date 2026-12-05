@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack - Admin Support Chats</title>
+    <link rel="stylesheet"href="{{ url_for('static', filename='css/admin_support_chats.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>FinTrack Support Chats</h2>
+    <p>Manage conversations with your users.</p>
+
+    {% if chats %}
+
+        {% for chat in chats %}
+
+            <div class="chat-card">
+
+                <div class="user-info">
+
+                    <h3>{{ chat.user.username }}</h3>
+
+                    <p>Email: {{ chat.user.email }}</p>
+
+                    <p>
+                        Last Activity:
+                        {{ chat.updated_at.strftime('%d-%m-%Y %I:%M %p') }}
+                    </p>
+
+                    {% if chat.deleted_by_user %}
+                        <div class="status">
+                            User has hidden this chat
+                        </div>
+                    {% endif %}
+
+                </div>
+
+                <a
+                    class="chat-btn"
+                    href="{{ url_for('admin_support_chat', user_id=chat.user_id) }}"
+                >
+                    Open Chat
+                </a>
+                <a href="/dashboard" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+            No support chats available yet.
+        </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Reports & Analytics</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/reports.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="reports-container">
+
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">FINANCIAL OVERVIEW</p>
+            <h1>Reports & Analytics</h1>
+            <p class="subtitle">Your complete financial performance report.</p>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="back-btn">
+            ← Back to Dashboard
+        </a>
+    </header>
+
+    <!-- Report Period Filter -->
+    <section class="filter-card">
+        <div class="section-heading">
+            <div>
+                <h2>Select Report Period</h2>
+                <p>Choose a month and year to view your report.</p>
+            </div>
+            <span class="filter-icon">⌕</span>
+        </div>
+
+        <form method="GET" action="{{ url_for('reports') }}" class="filter-form">
+
+            <div class="form-group">
+                <label>Select Year</label>
+                <select name="year" required>
+                    {% for year in years %}
+                    <option value="{{ year }}"
+                        {% if year == selected_year %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Select Month</label>
+                <select name="month" required>
+                    {% for month_num in range(1, 13) %}
+                    <option value="{{ month_num }}"
+                        {% if month_num == selected_month %}selected{% endif %}>
+                        {{ [
+                            'January', 'February', 'March', 'April',
+                            'May', 'June', 'July', 'August',
+                            'September', 'October', 'November', 'December'
+                        ][month_num - 1] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="filter-btn">Show Report →</button>
+        </form>
+    </section>
+
+    <!-- Financial Summary -->
+    <section class="summary-section">
+        <div class="section-heading">
+            <div>
+                <h2>Financial Summary</h2>
+                <p>Your selected period's financial performance.</p>
+            </div>
+        </div>
+
+        <div class="summary-grid">
+
+            <div class="summary-card income-card">
+                <div class="card-top">
+                    <span class="card-label">Total Income</span>
+                    <span class="card-icon">↗</span>
+                </div>
+                <h3>₹{{ "%.2f"|format(total_income) }}</h3>
+                <p>Money received</p>
+            </div>
+
+            <div class="summary-card expense-card">
+                <div class="card-top">
+                    <span class="card-label">Total Expenses</span>
+                    <span class="card-icon">↘</span>
+                </div>
+                <h3>₹{{ "%.2f"|format(total_expenses) }}</h3>
+                <p>Money spent</p>
+            </div>
+
+            <div class="summary-card savings-card">
+                <div class="card-top">
+                    <span class="card-label">Total Savings</span>
+                    <span class="card-icon">✦</span>
+                </div>
+                <h3>₹{{ "%.2f"|format(total_savings) }}</h3>
+                <p>Your remaining balance</p>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Income vs Expenses Chart -->
+    <section class="chart-card">
+        <div class="section-heading">
+            <div>
+                <h2>Income vs Expenses</h2>
+                <p>Compare your income, expenses and savings.</p>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="incomeExpenseChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Monthly Reports -->
+    <section class="content-card">
+        <div class="section-heading">
+            <div>
+                <h2>Monthly Reports</h2>
+                <p>Your month-wise financial performance.</p>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Income (₹)</th>
+                        <th>Expenses (₹)</th>
+                        <th>Savings (₹)</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for report in monthly_reports %}
+                    <tr>
+                        <td class="month-name">{{ report.month }}</td>
+                        <td class="income-text">
+                            ₹{{ "%.2f"|format(report.income) }}
+                        </td>
+                        <td class="expense-text">
+                            ₹{{ "%.2f"|format(report.expenses) }}
+                        </td>
+                        <td class="savings-text">
+                            ₹{{ "%.2f"|format(report.savings) }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            No monthly reports available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Monthly Chart -->
+    <section class="chart-card">
+        <div class="section-heading">
+            <div>
+                <h2>Monthly Financial Chart</h2>
+                <p>Track income, expenses and savings over time.</p>
+            </div>
+        </div>
+
+        <div class="chart-container monthly-chart">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Category Chart -->
+    <section class="chart-card">
+        <div class="section-heading">
+            <div>
+                <h2>Category-wise Expense Chart</h2>
+                <p>Understand where your money is being spent.</p>
+            </div>
+        </div>
+
+        <div class="chart-container pie-chart">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Category Details -->
+    <section class="content-card">
+        <div class="section-heading">
+            <div>
+                <h2>Category-wise Expense Details</h2>
+                <p>Your spending breakdown by category.</p>
+            </div>
+        </div>
+
+        <div class="category-list">
+            {% for category, amount in expense_categories.items() %}
+            <div class="category-row">
+                <span>{{ category }}</span>
+                <strong>₹{{ "%.2f"|format(amount) }}</strong>
+            </div>
+            {% else %}
+            <p class="empty-state">No expense records available.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- All Transactions -->
+    <section class="content-card">
+        <div class="section-heading">
+            <div>
+                <h2>All Transactions</h2>
+                <p>Your transaction history for the selected period.</p>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.transaction_date }}</td>
+                        <td>
+                            <span class="type-badge
+                                {% if t.transaction_type == 'Income' %}
+                                income-badge
+                                {% else %}
+                                expense-badge
+                                {% endif %}">
+                                {{ t.transaction_type }}
+                            </span>
+                        </td>
+                        <td>{{ t.category }}</td>
+                        <td class="amount-cell">
+                            ₹{{ "%.2f"|format(t.amount) }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            No transactions available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer class="page-footer">
+        Personal Finance Dashboard · Reports & Analytics
+    </footer>
+
+</div>
+
+<script>
+    // Chart.js common settings
+    Chart.defaults.color = "#aab0c5";
+    Chart.defaults.font.family = "Arial";
+
+    // Income vs Expenses Chart
+    new Chart(document.getElementById("incomeExpenseChart"), {
+        type: "bar",
+        data: {
+            labels: ["Income", "Expenses", "Savings"],
+            datasets: [{
+                label: "Amount (₹)",
+                data: [
+                    {{ total_income }},
+                    {{ total_expenses }},
+                    {{ total_savings }}
+                ],
+                backgroundColor: [
+                    "#36d6a0",
+                    "#ff6384",
+                    "#a78bfa"
+                ],
+                borderRadius: 9,
+                maxBarThickness: 75
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: "rgba(255,255,255,0.07)" }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // Monthly Financial Chart
+    const monthlyLabels = {{ monthly_reports | map(attribute='month') | list | tojson }};
+    const monthlyIncome = {{ monthly_reports | map(attribute='income') | list | tojson }};
+    const monthlyExpenses = {{ monthly_reports | map(attribute='expenses') | list | tojson }};
+    const monthlySavings = {{ monthly_reports | map(attribute='savings') | list | tojson }};
+
+    new Chart(document.getElementById("monthlyChart"), {
+        type: "bar",
+        data: {
+            labels: monthlyLabels,
+            datasets: [
+                {
+                    label: "Income",
+                    data: monthlyIncome,
+                    backgroundColor: "#36d6a0",
+                    borderRadius: 6
+                },
+                {
+                    label: "Expenses",
+                    data: monthlyExpenses,
+                    backgroundColor: "#ff6384",
+                    borderRadius: 6
+                },
+                {
+                    label: "Savings",
+                    data: monthlySavings,
+                    backgroundColor: "#a78bfa",
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: "rgba(255,255,255,0.07)" }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // Category-wise Expense Chart
+    const categoryLabels = {{ expense_categories.keys() | list | tojson }};
+    const categoryValues = {{ expense_categories.values() | list | tojson }};
+
+    new Chart(document.getElementById("categoryChart"), {
+        type: "doughnut",
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                label: "Expenses",
+                data: categoryValues,
+                backgroundColor: [
+                    "#a78bfa",
+                    "#36d6a0",
+                    "#ff6384",
+                    "#fbbf24",
+                    "#38bdf8",
+                    "#fb923c",
+                    "#e879f9"
+                ],
+                borderColor: "#17172b",
+                borderWidth: 3,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        padding: 18,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

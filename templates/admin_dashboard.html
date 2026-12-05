@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FinTrack | Admin Dashboard</title>
+
+    <!-- External CSS -->
+    <link rel="stylesheet"href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">FinTrack<span>.</span></div>
+
+        <h4>ADMIN PANEL</h4>
+
+        <nav class="sidebar-nav">
+
+            <a href="{{ url_for('admin_dashboard') }}" class="active">
+                <span class="nav-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('manage_users') }}">
+                <span class="nav-icon">♙</span>
+                Manage Users
+            </a>
+
+            <a href="{{ url_for('admin_analytics') }}">
+                <span class="nav-icon">▥</span>
+                Advanced Analytics
+            </a>
+
+            <a href="{{ url_for('admin_support_chats') }}">
+                <span class="nav-icon">✉</span>
+                Support Chat
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('logout') }}" class="logout">
+                <span class="nav-icon">↪</span>
+                Logout
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p>Monitor your FinTrack platform and user activity.</p>
+            </div>
+
+            <div class="admin-label">
+                <span class="admin-avatar">A</span>
+                <div>
+                    <strong>Administrator</strong>
+                    <small>System Admin</small>
+                </div>
+            </div>
+
+        </header>
+
+
+        <!-- STATISTICS -->
+        <section class="stats">
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total Registered Users</p>
+                    <span class="stat-icon purple-bg">♙</span>
+                </div>
+                <h2 class="purple">{{ total_users }}</h2>
+                <small>All registered accounts</small>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Active Users</p>
+                    <span class="stat-icon green-bg">●</span>
+                </div>
+                <h2 class="green">{{ active_users }}</h2>
+                <small>Active in last 5 minutes</small>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total Transactions</p>
+                    <span class="stat-icon blue-bg">⇄</span>
+                </div>
+                <h2 class="blue">{{ total_transactions }}</h2>
+                <small>All recorded transactions</small>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total Income</p>
+                    <span class="stat-icon green-bg">↗</span>
+                </div>
+                <h2 class="green">
+                    ₹{{ "%.2f"|format(total_income) }}
+                </h2>
+                <small>Total recorded income</small>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total Expenses</p>
+                    <span class="stat-icon pink-bg">↘</span>
+                </div>
+                <h2 class="pink">
+                    ₹{{ "%.2f"|format(total_expenses) }}
+                </h2>
+                <small>Total recorded expenses</small>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total Budgets Created</p>
+                    <span class="stat-icon orange-bg">▤</span>
+                </div>
+                <h2 class="orange">{{ total_budgets }}</h2>
+                <small>Total user budgets</small>
+            </div>
+
+        </section>
+
+
+        <!-- RECENT USERS -->
+        <section class="panel">
+
+            <div class="panel-header">
+                <div>
+                    <h2>Recently Registered Users</h2>
+                    <p>Latest users who joined FinTrack</p>
+                </div>
+
+                <span class="panel-tag">Recent Activity</span>
+            </div>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Last Active</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for user in recent_users %}
+
+                        <tr>
+                            <td>#{{ user.id }}</td>
+
+                            <td class="username">
+                                {{ user.username }}
+                            </td>
+
+                            <td>{{ user.email }}</td>
+
+                            <td>
+                                {% if user.last_seen %}
+                                    {{ user.last_seen.strftime("%d %b %Y, %I:%M %p") }}
+                                {% else %}
+                                    Never
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if user.last_seen and user.last_seen >= active_limit %}
+                                    <span class="status online">Active</span>
+                                {% else %}
+                                    <span class="status offline">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="5" class="empty-data">
+                                No users registered yet.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- ALL USERS -->
+        <section class="panel" id="users">
+
+            <div class="panel-header">
+                <div>
+                    <h2>All Registered Users</h2>
+                    <p>Overview of all registered accounts</p>
+                </div>
+
+                <span class="panel-tag">User Management</span>
+            </div>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Account Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for user in all_users %}
+
+                        <tr>
+                            <td>#{{ user.id }}</td>
+
+                            <td class="username">
+                                {{ user.username }}
+                            </td>
+
+                            <td>{{ user.email }}</td>
+
+                            <td>
+                                {% if user.last_seen and user.last_seen >= active_limit %}
+                                    <span class="status online">Active</span>
+                                {% else %}
+                                    <span class="status offline">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4" class="empty-data">
+                                No users found.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- ACTIVITY INFORMATION -->
+        <section class="panel activity-panel" id="activity">
+
+            <div class="panel-header">
+                <div>
+                    <h2>User Activity Information</h2>
+                    <p>Understanding user account activity</p>
+                </div>
+            </div>
+
+            <div class="activity-info">
+
+                <div class="activity-item">
+                    <span class="status online">Active</span>
+                    <p>
+                        User has made a request to the application
+                        within the last five minutes.
+                    </p>
+                </div>
+
+                <div class="activity-item">
+                    <span class="status offline">Inactive</span>
+                    <p>
+                        No recent application activity has been recorded
+                        within the last five minutes.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            © 2026 FinTrack. All Rights Reserved.
+        </footer>
+
+    </main>
+
+</body>
+</html>

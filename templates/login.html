@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FinTrack | Secure Login</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+
+<body>
+
+<div class="login-wrapper">
+
+    <section class="brand-section">
+
+        <div class="brand">
+            <div class="brand-icon">₹</div>
+            <div>
+                <h1>FinTrack<span>.</span></h1>
+                <p>PERSONAL FINANCE</p>
+            </div>
+        </div>
+
+        <div class="brand-content">
+            <span class="brand-tag">SMART FINANCIAL MANAGEMENT</span>
+
+            <h2>Take control of your money.<br>
+                Build a <span>better future.</span>
+            </h2>
+
+            <p>
+                Track income, manage expenses, plan budgets and
+                understand your financial journey — all in one place.
+            </p>
+
+            <div class="feature-list">
+                <div class="feature">
+                    <span class="feature-icon">↗</span>
+                    <div>
+                        <strong>Track your income</strong>
+                        <small>Keep every earning organized.</small>
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <span class="feature-icon">⌁</span>
+                    <div>
+                        <strong>Control your expenses</strong>
+                        <small>Know where your money goes.</small>
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <span class="feature-icon">₹</span>
+                    <div>
+                        <strong>Grow your savings</strong>
+                        <small>Make smarter financial decisions.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="brand-footer">
+            <span>© 2026 FinTrack</span>
+            <span>SMART MONEY. BETTER FUTURE.</span>
+        </div>
+
+    </section>
+
+
+    <section class="form-section">
+
+        <div class="form-container">
+
+            <div class="mobile-brand">
+                <div class="brand-icon">₹</div>
+                <h2>FinTrack<span>.</span></h2>
+            </div>
+
+            <div class="form-heading">
+                <span class="welcome-text">WELCOME BACK</span>
+                <h2>Sign in to your account</h2>
+                <p>Enter your credentials to continue.</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="message message-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+
+                    <div class="input-box">
+                        <span class="input-icon">✉</span>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Enter your email"
+                            value="{{ request.form.get('email', '') }}"
+                            autocomplete="email"
+                            required>
+                    </div>
+                </div>
+
+
+                <div class="input-group">
+                    <div class="password-heading">
+                        <label for="password">Password</label>
+
+                        <a href="{{ url_for('forgot_password') }}">
+                            Forgot Password?
+                        </a>
+                    </div>
+
+                    <div class="input-box">
+                        <span class="input-icon">▣</span>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required>
+
+                        <button type="button"
+                                class="toggle-password"
+                                id="togglePassword">
+                            Show
+                        </button>
+                    </div>
+                </div>
+
+
+                <button type="submit" class="login-button">
+                    <span>Sign In to Dashboard</span>
+                    <span class="button-arrow">→</span>
+                </button>
+
+            </form>
+
+
+            <div class="register-link">
+                <p>Don't have an account?</p>
+                <a href="{{ url_for('register') }}">Create a new account →</a>
+            </div>
+
+            <div class="security-note">
+                <span>🔒</span>
+                <p>Your account and financial information are protected.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<script>
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("togglePassword");
+
+    togglePassword.addEventListener("click", function () {
+
+        if (passwordInput.type === "password") {
+            passwordInput.type = "text";
+            togglePassword.textContent = "Hide";
+        } else {
+            passwordInput.type = "password";
+            togglePassword.textContent = "Show";
+        }
+
+    });
+</script>
+
+</body>
+</html>
+    

@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Account | FinTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
+</head>
+
+<body>
+
+<div class="register-wrapper">
+
+    <!-- Left Branding Section -->
+    <section class="brand-section">
+        <div class="brand-logo">
+            <div class="brand-icon">₹</div>
+            <h1>FinTrack<span>.</span></h1>
+        </div>
+
+        <div class="brand-content">
+            <span class="eyebrow">SMART FINANCIAL MANAGEMENT</span>
+            <h2>Take Control of Your Money. Build Your Future.</h2>
+            <p>
+                Track your income, manage expenses and make smarter
+                financial decisions with your personal finance dashboard.
+            </p>
+
+            <div class="feature-list">
+                <div>✓ Track income and expenses</div>
+                <div>✓ Manage monthly budgets</div>
+                <div>✓ Understand your spending habits</div>
+            </div>
+        </div>
+
+        <div class="brand-footer">
+            YOUR MONEY. YOUR CONTROL.
+        </div>
+    </section>
+
+    <!-- Registration Form -->
+    <section class="form-section">
+        <div class="form-container">
+
+            <div class="mobile-brand">
+                <div class="brand-icon">₹</div>
+                <h2>FinTrack<span>.</span></h2>
+            </div>
+
+            <div class="form-heading">
+                <p class="welcome-text">GET STARTED FOR FREE</p>
+                <h2>Create Your Account</h2>
+                <p class="subtitle">
+                    Enter your details and start managing your finances.
+                </p>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="message message-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST"
+                  enctype="multipart/form-data"
+                  id="registerForm">
+
+                <!-- Profile Photo -->
+                <div class="photo-upload">
+                    <label for="profile_photo" class="photo-label">
+                        <div class="photo-preview" id="photoPreview">
+                            <span id="photoPlaceholder">+</span>
+                            <img id="previewImage" alt="Profile preview">
+                        </div>
+                        <span class="photo-text">Upload Profile Photo</span>
+                        <small>JPG, PNG or WEBP · Max 2 MB</small>
+                    </label>
+
+                    <input
+                        type="file"
+                        id="profile_photo"
+                        name="profile_photo"
+                        accept="image/png,image/jpeg,image/webp">
+                </div>
+
+                <div class="input-group">
+                    <label for="username">Full Name</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter your full name"
+                        autocomplete="name"
+                        maxlength="100"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label for="phone">Mobile Number</label>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        placeholder="Enter 10-digit mobile number"
+                        inputmode="numeric"
+                        pattern="[0-9]{10}"
+                        maxlength="10"
+                        autocomplete="tel"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password (minimum 6 characters)"
+                        minlength="6"
+                        autocomplete="new-password"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Enter password again"
+                        minlength="6"
+                        autocomplete="new-password"
+                        required>
+                </div>
+
+                <button type="submit" class="register-button">
+                      Send OTP <span>→</span>
+                </button>
+
+            </form>
+
+            <div class="login-link">
+                <p>Already have an account?</p>
+                <a href="{{ url_for('login') }}">Sign In</a>
+            </div>
+
+            <div class="security-note">
+                <span>🔒</span>
+                Your account and financial information stay protected.
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+<script>
+    const photoInput = document.getElementById("profile_photo");
+    const previewImage = document.getElementById("previewImage");
+    const photoPlaceholder = document.getElementById("photoPlaceholder");
+    const registerForm = document.getElementById("registerForm");
+
+    photoInput.addEventListener("change", function () {
+        const file = this.files[0];
+
+        if (!file) {
+            previewImage.style.display = "none";
+            photoPlaceholder.style.display = "block";
+            return;
+        }
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Please select a JPG, PNG or WEBP image.");
+            this.value = "";
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Photo size must be less than 2 MB.");
+            this.value = "";
+            return;
+        }
+
+        previewImage.src = URL.createObjectURL(file);
+        previewImage.style.display = "block";
+        photoPlaceholder.style.display = "none";
+    });
+
+    registerForm.addEventListener("submit", function (event) {
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirm_password").value;
+
+        if (password !== confirmPassword) {
+            event.preventDefault();
+            alert("Password and Confirm Password do not match.");
+        }
+    });
+</script>
+
+</body>
+</html>

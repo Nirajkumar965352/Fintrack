@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details | FinTrack Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/user_details.css') }}">
+
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <h2>FinTrack Admin</h2>
+
+        <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('manage_users') }}" class="active">Manage Users</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </aside>
+
+    <main class="main">
+
+        <div class="header">
+            <h1>User Details</h1>
+
+            <a href="{{ url_for('manage_users') }}" class="btn back-btn">
+                Back to Users
+            </a>
+        </div>
+
+        <div class="messages">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+        </div>
+
+        <!-- PERSONAL INFORMATION -->
+        <section class="profile-card">
+
+            <div class="profile-top">
+
+                {% if user.profile_photo %}
+                    <img
+                        src="{{ url_for('static', filename=user.profile_photo) }}"
+                        alt="User Profile"
+                        class="profile-photo"
+                    >
+                {% else %}
+                    <div class="photo-placeholder">
+                        {{ user.username[0]|upper }}
+                    </div>
+                {% endif %}
+
+                <div>
+                    <h2>{{ user.username }}</h2>
+                    <p>{{ user.email }}</p>
+                    <p>User ID: #{{ user.id }}</p>
+                </div>
+
+            </div>
+
+            <div class="header">
+                <h2>Personal Information</h2>
+
+                <div class="action-buttons">
+                    <a href="{{ url_for('edit_user', user_id=user.id) }}"
+                       class="btn edit-btn">
+                        Edit User
+                    </a>
+
+                    <a href="{{ url_for('reset_user_password', user_id=user.id) }}"
+                       class="btn reset-btn">
+                        Reset Password
+                    </a>
+                </div>
+            </div>
+
+            <div class="profile-info">
+
+                <div class="info-item">
+                    <strong>User ID</strong>
+                    {{ user.id }}
+                </div>
+
+                <div class="info-item">
+                    <strong>Full Name</strong>
+                    {{ user.username }}
+                </div>
+
+                <div class="info-item">
+                    <strong>Email Address</strong>
+                    {{ user.email }}
+                </div>
+
+                <div class="info-item">
+                    <strong>Phone Number</strong>
+                    {{ user.phone or 'Not Provided' }}
+                </div>
+
+                <div class="info-item">
+                    <strong>Account Status</strong>
+                    {% if user.is_blocked %}
+                        <span class="status blocked-status">Blocked</span>
+                    {% else %}
+                        <span class="status active-status">Active</span>
+                    {% endif %}
+                </div>
+
+                <div class="info-item">
+                    <strong>Last Active</strong>
+                    {% if user.last_seen %}
+                        {{ user.last_seen.strftime('%d %b %Y, %I:%M %p') }}
+                    {% else %}
+                        Never
+                    {% endif %}
+                </div>
+
+            </div>
+        </section>
+
+        <!-- FINANCIAL SUMMARY -->
+        <div class="stats">
+
+            <div class="stat-card">
+                <h3>Total Income</h3>
+                <p class="income">
+                    ₹{{ "%.2f"|format(total_income) }}
+                </p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Total Expenses</h3>
+                <p class="expense">
+                    ₹{{ "%.2f"|format(total_expenses) }}
+                </p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Net Savings</h3>
+                <p class="saving">
+                    ₹{{ "%.2f"|format(total_savings) }}
+                </p>
+            </div>
+
+        </div>
+
+        <!-- TRANSACTION HISTORY -->
+        <section class="section">
+            <h2>Transaction History</h2>
+
+            {% if transactions %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Date</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td>{{ transaction.id }}</td>
+                            <td>
+                                {% if transaction.transaction_type == 'Income' %}
+                                    <span class="income-label">Income</span>
+                                {% else %}
+                                    <span class="expense-label">Expense</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ transaction.category }}</td>
+                            <td>₹{{ "%.2f"|format(transaction.amount) }}</td>
+                            <td>{{ transaction.transaction_date.strftime('%d-%m-%Y') }}</td>
+                            <td>{{ transaction.description or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="empty">No transactions found for this user.</div>
+            {% endif %}
+        </section>
+
+        <!-- USER BUDGETS -->
+        <section class="section">
+            <h2>User Budgets</h2>
+
+            {% if budgets %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Budget ID</th>
+                            <th>Category</th>
+                            <th>Monthly Limit</th>
+                            <th>Month</th>
+                            <th>Year</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for budget in budgets %}
+                        <tr>
+                            <td>{{ budget.id }}</td>
+                            <td>{{ budget.category }}</td>
+                            <td>₹{{ "%.2f"|format(budget.monthly_limit) }}</td>
+                            <td>{{ budget.month }}</td>
+                            <td>{{ budget.year }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="empty">No budgets found for this user.</div>
+            {% endif %}
+        </section>
+
+    </main>
+
+</body>
+</html>
