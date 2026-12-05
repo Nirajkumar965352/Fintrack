@@ -2,6 +2,9 @@
 Flask
 Flask-SQLAlchemy
 Flask-Login
+Flask-Mail
+Flask-SocketIO
+simple-websocket
 PyMySQL
 python-dotenv
 gunicorn
