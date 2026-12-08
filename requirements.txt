@@ -8,3 +8,4 @@ simple-websocket
 PyMySQL
 python-dotenv
 gunicorn
+psycopg[binary]>=3.2.3
