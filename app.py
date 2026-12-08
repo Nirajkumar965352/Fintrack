@@ -11,12 +11,16 @@ import secrets
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import inspect, func, or_
-from config import Config
+
 load_dotenv()
+from config import Config
 
 app = Flask(__name__)
-socketio = SocketIO(app, cors_allowed_origins=None)
+
 app.config.from_object(Config)
+
+socketio = SocketIO(app, cors_allowed_origins=None)
+
 # Gmail Configuration
 app.config["MAIL_SERVER"] = Config.MAIL_SERVER
 app.config["MAIL_PORT"] = Config.MAIL_PORT
