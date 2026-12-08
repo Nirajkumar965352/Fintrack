@@ -1,35 +1,38 @@
-from flask_mail import Mail, Message
+
+import json
+import os
+import uuid
+import secrets
+
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
 from flask_socketio import SocketIO, emit, join_room
 from flask import Flask, render_template, redirect, url_for, request, flash, abort, session
 from datetime import date, datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
-from flask_login import (LoginManager, UserMixin, login_user,logout_user, login_required, current_user)
-import os
-import uuid
-import secrets
+
+from flask_login import (
+    LoginManager, UserMixin, login_user, logout_user,
+    login_required, current_user
+)
+
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import inspect, func, or_
 
 load_dotenv()
+
 from config import Config
 
 app = Flask(__name__)
-
 app.config.from_object(Config)
 
 socketio = SocketIO(app, cors_allowed_origins=None)
 
-# Gmail Configuration
-app.config["MAIL_SERVER"] = Config.MAIL_SERVER
-app.config["MAIL_PORT"] = Config.MAIL_PORT
-app.config["MAIL_USE_TLS"] = Config.MAIL_USE_TLS
-app.config["MAIL_USERNAME"] = Config.MAIL_USERNAME
-app.config["MAIL_PASSWORD"] = Config.MAIL_PASSWORD
-mail = Mail(app)
-
 db = SQLAlchemy(app)
+
 
 # --------------------------------------------------
 # LOGIN MANAGER
@@ -62,6 +65,7 @@ class User(UserMixin, db.Model):
         default=datetime.utcnow
     )
 
+
 class Transaction(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -84,6 +88,7 @@ class Budget(db.Model):
 
     user = db.relationship("User", backref="budgets")
 
+
 class PendingRegistration(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(100), nullable=False)
@@ -96,6 +101,7 @@ class PendingRegistration(db.Model):
     profile_photo = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+
 class PasswordResetOTP(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -103,6 +109,7 @@ class PasswordResetOTP(db.Model):
     expires_at = db.Column(db.DateTime, nullable=False)
     attempts = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 
 # --------------------------------------------------
 # LIVE CHAT MODELS
@@ -151,35 +158,100 @@ class ChatMessage(db.Model):
     sender = db.relationship("User", foreign_keys=[sender_id])
 
 
+# --------------------------------------------------
+# BREVO EMAIL FUNCTION
+# --------------------------------------------------
+
+def send_brevo_email(to_email, subject, message):
+
+    api_key = os.getenv("BREVO_API_KEY")
+
+    if not api_key:
+        raise Exception("BREVO_API_KEY is not configured.")
+
+    url = "https://api.brevo.com/v3/smtp/email"
+
+    payload = {
+        "sender": {
+            "name": "FinTrack",
+            "email": "nirajkumar965352@gmail.com"
+        },
+        "to": [
+            {
+                "email": to_email
+            }
+        ],
+        "subject": subject,
+        "textContent": message
+    }
+
+    headers = {
+        "accept": "application/json",
+        "api-key": api_key,
+        "content-type": "application/json"
+    }
+
+    data = json.dumps(payload).encode("utf-8")
+
+    req = Request(
+        url,
+        data=data,
+        headers=headers,
+        method="POST"
+    )
+
+    try:
+        with urlopen(req, timeout=20) as response:
+            print("BREVO EMAIL STATUS:", response.status)
+            return True
+
+    except HTTPError as e:
+        error = e.read().decode("utf-8", errors="replace")
+        print("BREVO API ERROR:", error)
+        raise Exception("Brevo rejected the email request.")
+
+    except URLError as e:
+        print("BREVO CONNECTION ERROR:", str(e))
+        raise Exception("Could not connect to Brevo.")
+
+
+# --------------------------------------------------
+# REGISTRATION OTP
+# --------------------------------------------------
+
 def send_registration_otp(pending):
 
     otp = str(secrets.randbelow(900000) + 100000)
 
     pending.otp_hash = generate_password_hash(otp)
-    pending.expires_at = datetime.utcnow() + timedelta(minutes=1)
+    pending.expires_at = datetime.utcnow() + timedelta(minutes=5)
     pending.attempts = 0
 
     db.session.commit()
 
-    msg = Message(
-        subject="FinTrack Registration OTP",
-        sender=app.config["MAIL_USERNAME"],
-        recipients=[pending.email]
-    )
-
-    msg.body = f"""
+    message = f"""
 Hello {pending.username},
 
 Your FinTrack registration OTP is: {otp}
 
-This OTP is valid for 1 minutes.
+This OTP is valid for 5 minutes.
 
 Please do not share this OTP with anyone.
 
 Thank you,
 FinTrack Team
 """
-    mail.send(msg)
+
+    send_brevo_email(
+        to_email=pending.email,
+        subject="FinTrack Registration OTP",
+        message=message
+    )
+
+
+# --------------------------------------------------
+# PASSWORD RESET OTP
+# --------------------------------------------------
 
 def send_password_reset_otp(user):
 
@@ -193,6 +265,7 @@ def send_password_reset_otp(user):
         reset_record.otp_hash = generate_password_hash(otp)
         reset_record.expires_at = datetime.utcnow() + timedelta(minutes=5)
         reset_record.attempts = 0
+        reset_record.created_at = datetime.utcnow()
 
     else:
         reset_record = PasswordResetOTP(
@@ -201,18 +274,11 @@ def send_password_reset_otp(user):
             expires_at=datetime.utcnow() + timedelta(minutes=5),
             attempts=0
         )
-
         db.session.add(reset_record)
 
     db.session.commit()
 
-    msg = Message(
-        subject="FinTrack Password Reset OTP",
-        sender=app.config["MAIL_USERNAME"],
-        recipients=[user.email]
-    )
-
-    msg.body = f"""
+    message = f"""
 Hello {user.username},
 
 Your FinTrack password reset OTP is: {otp}
@@ -225,8 +291,11 @@ Thank you,
 FinTrack Team
 """
 
-    mail.send(msg)
-
+    send_brevo_email(
+        to_email=user.email,
+        subject="FinTrack Password Reset OTP",
+        message=message
+    )
 
 # --------------------------------------------------
 # DATABASE MIGRATION
@@ -278,9 +347,12 @@ def migrate_user_table():
                 "ALTER TABLE user ADD COLUMN created_at DATETIME"
             )
 
+
 with app.app_context():
     db.create_all()
     migrate_user_table()
+
+
 # --------------------------------------------------
 # USER LOADER
 # --------------------------------------------------
@@ -310,7 +382,6 @@ def get_managed_user(user_id):
     if user is None:
         abort(404)
 
-    # Admin accounts cannot be managed through user management.
     if user.is_admin:
         abort(403)
 
@@ -328,7 +399,10 @@ def update_last_active():
 
         if current_user.is_blocked:
             logout_user()
-            flash("Your account has been blocked. Contact the administrator.", "danger")
+            flash(
+                "Your account has been blocked. Contact the administrator.",
+                "danger"
+            )
 
             if request.endpoint != "login":
                 return redirect(url_for("login"))
@@ -366,6 +440,7 @@ def support_chat():
         chat=chat
     )
 
+
 @app.route("/support-chat/hide", methods=["POST"])
 @login_required
 def hide_support_chat():
@@ -386,6 +461,7 @@ def hide_support_chat():
 
     return redirect(url_for("support_chat"))
 
+
 @app.route("/support-chat/reopen", methods=["POST"])
 @login_required
 def reopen_support_chat():
@@ -405,6 +481,7 @@ def reopen_support_chat():
     flash("Your chat has been reopened successfully.", "success")
 
     return redirect(url_for("support_chat"))
+
 
 @app.route("/admin/support-chats")
 @login_required
@@ -474,14 +551,12 @@ def handle_join_chat(data):
     if not chat:
         return
 
-    # Normal user can join only their own chat.
     if not current_user.is_admin and chat.user_id != current_user.id:
         return
 
     room = f"chat_{chat.id}"
     join_room(room)
 
-    # Mark messages from the other person as read.
     ChatMessage.query.filter(
         ChatMessage.chat_id == chat.id,
         ChatMessage.sender_id != current_user.id,
@@ -523,7 +598,6 @@ def handle_send_message(data):
     if not chat:
         return
 
-    # User can send only in their own chat.
     if not current_user.is_admin and chat.user_id != current_user.id:
         return
 
@@ -536,7 +610,6 @@ def handle_send_message(data):
 
     chat.updated_at = datetime.utcnow()
 
-    # Reopening a hidden chat keeps the old history.
     if not current_user.is_admin:
         chat.deleted_by_user = False
         chat.deleted_at = None
@@ -552,10 +625,13 @@ def handle_send_message(data):
             "sender_id": current_user.id,
             "sender_name": current_user.username,
             "message": new_message.message,
-            "created_at": new_message.created_at.strftime("%d-%m-%Y %I:%M %p")
+            "created_at": new_message.created_at.strftime(
+                "%d-%m-%Y %I:%M %p"
+            )
         },
         room=f"chat_{chat.id}"
     )
+
 
 # --------------------------------------------------
 # HOME
@@ -569,8 +645,6 @@ def home():
 # --------------------------------------------------
 # REGISTRATION
 # --------------------------------------------------
-
-
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -623,16 +697,25 @@ def register():
                 profile_photo.seek(0)
 
                 if extension not in allowed_extensions:
-                    flash("Only JPG, JPEG, PNG and WEBP photos are allowed.", "danger")
+                    flash(
+                        "Only JPG, JPEG, PNG and WEBP photos are allowed.",
+                        "danger"
+                    )
                     return render_template("register.html")
 
                 if file_size > 2 * 1024 * 1024:
-                    flash("Profile photo must be smaller than 2 MB.", "danger")
+                    flash(
+                        "Profile photo must be smaller than 2 MB.",
+                        "danger"
+                    )
                     return render_template("register.html")
 
                 upload_folder = os.path.join(
-                    app.static_folder, "uploads", "profile_photos"
+                    app.static_folder,
+                    "uploads",
+                    "profile_photos"
                 )
+
                 os.makedirs(upload_folder, exist_ok=True)
 
                 unique_filename = uuid.uuid4().hex + extension
@@ -663,15 +746,26 @@ def register():
 
                 send_registration_otp(pending)
 
-                flash("OTP sent to your email. Please verify it.", "success")
+                flash(
+                    "OTP sent to your email. Please verify it.",
+                    "success"
+                )
                 return redirect(url_for("verify_registration_otp"))
 
             except Exception as e:
                 db.session.rollback()
                 print("REGISTRATION OTP ERROR:", str(e))
-                flash("OTP could not be sent. Please try again.", "danger")
+                flash(
+                    "OTP could not be sent. Please try again.",
+                    "danger"
+                )
 
     return render_template("register.html")
+
+
+# --------------------------------------------------
+# VERIFY REGISTRATION OTP
+# --------------------------------------------------
 
 @app.route("/verify-registration-otp", methods=["GET", "POST"])
 def verify_registration_otp():
@@ -686,7 +780,10 @@ def verify_registration_otp():
 
     if not pending:
         session.pop("pending_registration_id", None)
-        flash("Registration session not found. Please register again.", "danger")
+        flash(
+            "Registration session not found. Please register again.",
+            "danger"
+        )
         return redirect(url_for("register"))
 
     if datetime.utcnow() > pending.expires_at:
@@ -707,7 +804,10 @@ def verify_registration_otp():
             db.session.delete(pending)
             db.session.commit()
             session.pop("pending_registration_id", None)
-            flash("Too many incorrect attempts. Please register again.", "danger")
+            flash(
+                "Too many incorrect attempts. Please register again.",
+                "danger"
+            )
             return redirect(url_for("register"))
 
         else:
@@ -743,7 +843,10 @@ def verify_registration_otp():
 
                 session.pop("pending_registration_id", None)
 
-                flash("Registration successful! Please login.", "success")
+                flash(
+                    "Registration successful! Please login.",
+                    "success"
+                )
                 return redirect(url_for("login"))
 
             else:
@@ -751,6 +854,11 @@ def verify_registration_otp():
                 flash("Incorrect OTP. Please try again.", "danger")
 
     return render_template("verify_registration_otp.html")
+
+
+# --------------------------------------------------
+# RESEND REGISTRATION OTP
+# --------------------------------------------------
 
 @app.route("/resend-registration-otp", methods=["POST"])
 def resend_registration_otp():
@@ -771,14 +879,20 @@ def resend_registration_otp():
     now = datetime.utcnow()
 
     if (now - pending.created_at).total_seconds() < 60:
-        flash("Please wait 60 seconds before requesting another OTP.", "warning")
+        flash(
+            "Please wait 60 seconds before requesting another OTP.",
+            "warning"
+        )
         return redirect(url_for("verify_registration_otp"))
 
     try:
         pending.created_at = now
         send_registration_otp(pending)
 
-        flash("A new OTP has been sent to your email.", "success")
+        flash(
+            "A new OTP has been sent to your email.",
+            "success"
+        )
 
     except Exception as e:
         db.session.rollback()
@@ -787,37 +901,42 @@ def resend_registration_otp():
 
     return redirect(url_for("verify_registration_otp"))
 
+
+# --------------------------------------------------
+# TEST EMAIL USING BREVO
+# --------------------------------------------------
+
 @app.route("/test-email")
 @login_required
 def test_email():
 
     try:
-        msg = Message(
-            subject="FinTrack Email Test",
-            sender=app.config["MAIL_USERNAME"],
-            recipients=[current_user.email]
-        )
-
-        msg.body = """
+        message = """
 Hello!
 
-Your FinTrack Gmail SMTP is working successfully.
-
-Now we can send OTP emails.
+Your FinTrack Brevo email service is working successfully.
 
 Thank you,
 FinTrack Team
 """
 
-        mail.send(msg)
+        send_brevo_email(
+            to_email=current_user.email,
+            subject="FinTrack Email Test",
+            message=message
+        )
 
         flash("Test email sent successfully!", "success")
 
     except Exception as e:
-        print("EMAIL ERROR:", str(e))
-        flash("Email sending failed. Check terminal.", "danger")
+        print("BREVO TEST EMAIL ERROR:", str(e))
+        flash("Email sending failed. Please check server logs.", "danger")
 
-    return redirect(url_for("admin_dashboard"))
+    if current_user.is_admin:
+        return redirect(url_for("admin_dashboard"))
+
+    return redirect(url_for("dashboard"))
+
 
 # --------------------------------------------------
 # LOGIN
@@ -867,6 +986,11 @@ def login():
 
     return render_template("login.html")
 
+
+# --------------------------------------------------
+# FORGOT PASSWORD
+# --------------------------------------------------
+
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
 
@@ -881,7 +1005,10 @@ def forgot_password():
         user = User.query.filter_by(email=email).first()
 
         if not user:
-            flash("No account found with this email address.", "danger")
+            flash(
+                "No account found with this email address.",
+                "danger"
+            )
             return render_template("forgot_password.html")
 
         try:
@@ -889,15 +1016,26 @@ def forgot_password():
 
             session["password_reset_user_id"] = user.id
 
-            flash("Password reset OTP sent to your email.", "success")
+            flash(
+                "Password reset OTP sent to your email.",
+                "success"
+            )
             return redirect(url_for("verify_password_reset_otp"))
 
         except Exception as e:
             db.session.rollback()
             print("PASSWORD RESET OTP ERROR:", str(e))
-            flash("OTP could not be sent. Please try again.", "danger")
+            flash(
+                "OTP could not be sent. Please try again.",
+                "danger"
+            )
 
     return render_template("forgot_password.html")
+
+
+# --------------------------------------------------
+# VERIFY PASSWORD RESET OTP
+# --------------------------------------------------
 
 @app.route("/verify-password-reset-otp", methods=["GET", "POST"])
 def verify_password_reset_otp():
@@ -905,7 +1043,10 @@ def verify_password_reset_otp():
     user_id = session.get("password_reset_user_id")
 
     if not user_id:
-        flash("Please request a password reset OTP first.", "danger")
+        flash(
+            "Please request a password reset OTP first.",
+            "danger"
+        )
         return redirect(url_for("forgot_password"))
 
     user = db.session.get(User, user_id)
@@ -916,14 +1057,20 @@ def verify_password_reset_otp():
 
     if not user or not reset_record:
         session.pop("password_reset_user_id", None)
-        flash("Password reset session not found. Please try again.", "danger")
+        flash(
+            "Password reset session not found. Please try again.",
+            "danger"
+        )
         return redirect(url_for("forgot_password"))
 
     if datetime.utcnow() > reset_record.expires_at:
         db.session.delete(reset_record)
         db.session.commit()
         session.pop("password_reset_user_id", None)
-        flash("OTP has expired. Please request a new OTP.", "danger")
+        flash(
+            "OTP has expired. Please request a new OTP.",
+            "danger"
+        )
         return redirect(url_for("forgot_password"))
 
     if request.method == "POST":
@@ -937,7 +1084,10 @@ def verify_password_reset_otp():
             db.session.delete(reset_record)
             db.session.commit()
             session.pop("password_reset_user_id", None)
-            flash("Too many incorrect attempts. Please request a new OTP.", "danger")
+            flash(
+                "Too many incorrect attempts. Please request a new OTP.",
+                "danger"
+            )
             return redirect(url_for("forgot_password"))
 
         else:
@@ -956,13 +1106,21 @@ def verify_password_reset_otp():
 
     return render_template("verify_password_reset_otp.html")
 
+
+# --------------------------------------------------
+# RESEND PASSWORD RESET OTP
+# --------------------------------------------------
+
 @app.route("/resend-password-reset-otp", methods=["POST"])
 def resend_password_reset_otp():
 
     user_id = session.get("password_reset_user_id")
 
     if not user_id:
-        flash("Please request a password reset OTP first.", "danger")
+        flash(
+            "Please request a password reset OTP first.",
+            "danger"
+        )
         return redirect(url_for("forgot_password"))
 
     user = db.session.get(User, user_id)
@@ -983,7 +1141,10 @@ def resend_password_reset_otp():
     now = datetime.utcnow()
 
     if (now - reset_record.created_at).total_seconds() < 60:
-        flash("Please wait 60 seconds before requesting another OTP.", "warning")
+        flash(
+            "Please wait 60 seconds before requesting another OTP.",
+            "warning"
+        )
         return redirect(url_for("verify_password_reset_otp"))
 
     try:
@@ -992,22 +1153,32 @@ def resend_password_reset_otp():
 
         send_password_reset_otp(user)
 
-        flash("A new password reset OTP has been sent.", "success")
+        flash(
+            "A new password reset OTP has been sent.",
+            "success"
+        )
 
     except Exception as e:
         db.session.rollback()
         print("RESEND PASSWORD OTP ERROR:", str(e))
-        flash("Could not resend OTP. Please try again.", "danger")
+        flash(
+            "Could not resend OTP. Please try again.",
+            "danger"
+        )
 
     return redirect(url_for("verify_password_reset_otp"))
 
+
+# --------------------------------------------------
+# RESET PASSWORD
+# --------------------------------------------------
 
 @app.route("/reset-password", methods=["GET", "POST"])
 def reset_password():
 
     user_id = session.get("password_reset_user_id")
 
-    if not user_id:
+    if not user_id or not session.get("password_reset_verified"):
         flash("Please verify your OTP first.", "danger")
         return redirect(url_for("forgot_password"))
 
@@ -1019,14 +1190,22 @@ def reset_password():
 
     if not user or not reset_record:
         session.pop("password_reset_user_id", None)
-        flash("Password reset session not found. Please try again.", "danger")
+        session.pop("password_reset_verified", None)
+        flash(
+            "Password reset session not found. Please try again.",
+            "danger"
+        )
         return redirect(url_for("forgot_password"))
 
     if datetime.utcnow() > reset_record.expires_at:
         db.session.delete(reset_record)
         db.session.commit()
         session.pop("password_reset_user_id", None)
-        flash("OTP has expired. Please request a new OTP.", "danger")
+        session.pop("password_reset_verified", None)
+        flash(
+            "OTP has expired. Please request a new OTP.",
+            "danger"
+        )
         return redirect(url_for("forgot_password"))
 
     if request.method == "POST":
@@ -1050,8 +1229,12 @@ def reset_password():
             db.session.commit()
 
             session.pop("password_reset_user_id", None)
+            session.pop("password_reset_verified", None)
 
-            flash("Password changed successfully. Please login.", "success")
+            flash(
+                "Password changed successfully. Please login.",
+                "success"
+            )
             return redirect(url_for("login"))
 
     return render_template("reset_password.html")
@@ -1137,12 +1320,18 @@ def dashboard():
         monthly_income=monthly_income,
         monthly_expenses=monthly_expenses
     )
-#profile 
+
+
+# --------------------------------------------------
+# USER PROFILE
+# --------------------------------------------------
+
 @app.route("/profile")
 @login_required
 def profile():
     user = current_user
     return render_template("profile.html", user=user)
+
 
 @app.route("/edit-profile", methods=["GET", "POST"])
 @login_required
@@ -1171,7 +1360,6 @@ def edit_profile():
 
         user.username = username
 
-        # Remove existing profile photo
         if remove_photo == "yes" and user.profile_photo:
             old_path = os.path.join(
                 app.static_folder,
@@ -1183,14 +1371,16 @@ def edit_profile():
 
             user.profile_photo = None
 
-        # Upload new profile photo
         if photo and photo.filename:
 
             allowed_extensions = {"png", "jpg", "jpeg", "webp"}
             extension = photo.filename.rsplit(".", 1)[-1].lower()
 
             if extension not in allowed_extensions:
-                flash("Only PNG, JPG, JPEG and WEBP images are allowed.", "danger")
+                flash(
+                    "Only PNG, JPG, JPEG and WEBP images are allowed.",
+                    "danger"
+                )
                 return redirect(url_for("edit_profile"))
 
             upload_folder = os.path.join(
@@ -1206,7 +1396,6 @@ def edit_profile():
 
             photo.save(photo_path)
 
-            # Delete previous photo
             if user.profile_photo:
                 old_path = os.path.join(
                     app.static_folder,
@@ -1283,6 +1472,8 @@ def admin_dashboard():
         all_users=all_users,
         active_limit=active_limit
     )
+
+
 # --------------------------------------------------
 # ADMIN: ADVANCED ANALYTICS
 # --------------------------------------------------
@@ -1295,10 +1486,6 @@ def admin_analytics():
         abort(403)
 
     today = date.today()
-
-    # -------------------------------
-    # MONTHLY BAR CHART DATA
-    # -------------------------------
 
     chart_labels = []
     monthly_income = []
@@ -1340,10 +1527,6 @@ def admin_analytics():
         monthly_income.append(float(income))
         monthly_expenses.append(float(expenses))
 
-    # -------------------------------
-    # MONTH AND YEAR FILTER
-    # -------------------------------
-
     try:
         selected_month = int(request.args.get("month", today.month))
         selected_year = int(request.args.get("year", today.year))
@@ -1358,10 +1541,10 @@ def admin_analytics():
         selected_month = today.month
         selected_year = today.year
 
-    # Available years from transactions
     transaction_dates = db.session.query(
         Transaction.transaction_date
     ).distinct().all()
+
     available_years = set(range(2020, today.year + 1))
 
     for item in transaction_dates:
@@ -1369,9 +1552,6 @@ def admin_analytics():
             available_years.add(item[0].year)
 
     available_years = sorted(available_years, reverse=True)
-    # -------------------------------
-    # CATEGORY-WISE EXPENSE DATA
-    # -------------------------------
 
     start_date = date(selected_year, selected_month, 1)
 
@@ -1409,6 +1589,7 @@ def admin_analytics():
         selected_year=selected_year,
         available_years=available_years
     )
+
 
 # --------------------------------------------------
 # ADMIN: USER MANAGEMENT WITH SEARCH
@@ -1511,7 +1692,10 @@ def edit_user(user_id):
         email = request.form.get("email", "").strip().lower()
 
         if not username or not email:
-            flash("Username and email are required.", "danger")
+            flash(
+                "Username and email are required.",
+                "danger"
+            )
             return redirect(url_for("edit_user", user_id=user.id))
 
         existing_email = User.query.filter(
@@ -1520,7 +1704,10 @@ def edit_user(user_id):
         ).first()
 
         if existing_email:
-            flash("This email is already used by another account.", "danger")
+            flash(
+                "This email is already used by another account.",
+                "danger"
+            )
             return redirect(url_for("edit_user", user_id=user.id))
 
         user.username = username
@@ -1532,6 +1719,7 @@ def edit_user(user_id):
         return redirect(url_for("user_details", user_id=user.id))
 
     return render_template("edit_user.html", user=user)
+
 
 # --------------------------------------------------
 # ADMIN: RESET USER PASSWORD
@@ -1561,7 +1749,10 @@ def reset_user_password(user_id):
             user.password = generate_password_hash(password)
             db.session.commit()
 
-            flash("User password reset successfully!", "success")
+            flash(
+                "User password reset successfully!",
+                "success"
+            )
             return redirect(url_for("user_details", user_id=user.id))
 
     return render_template("reset_user_password.html", user=user)
@@ -1607,7 +1798,6 @@ def delete_user(user_id):
 
     user = get_managed_user(user_id)
 
-    # Delete associated transactions and budgets first.
     Transaction.query.filter_by(user_id=user.id).delete(
         synchronize_session=False
     )
@@ -1617,6 +1807,15 @@ def delete_user(user_id):
     )
 
     username = user.username
+
+    # Remove support chat messages and chat before deleting user.
+    chat = SupportChat.query.filter_by(user_id=user.id).first()
+
+    if chat:
+        ChatMessage.query.filter_by(chat_id=chat.id).delete(
+            synchronize_session=False
+        )
+        db.session.delete(chat)
 
     db.session.delete(user)
     db.session.commit()
